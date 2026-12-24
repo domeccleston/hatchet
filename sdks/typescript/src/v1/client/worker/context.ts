@@ -330,6 +330,19 @@ export class Context<T, K = {}> {
   }
 
   /**
+   * Returns all available parent outputs keyed by task name, or an empty object for a root task.
+   * Each output is read through {@link parentOutput}, including payload decryption.
+   */
+  async parentOutputs<T extends OutputType = JsonObject>(): Promise<Record<string, T>> {
+    const entries = await Promise.all(
+      Object.keys(this.data.parents ?? {}).map(
+        async (name) => [name, await this.parentOutput<T>(name)] as const
+      )
+    );
+    return Object.fromEntries(entries);
+  }
+
+  /**
    * Returns errors from any task runs in the workflow.
    * @returns A record mapping task names to error messages.
    * @throws A warning if no errors are found (this method should be used in on-failure tasks).

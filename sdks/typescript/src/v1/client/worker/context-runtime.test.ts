@@ -1,5 +1,6 @@
 import { createAction } from '@hatchet/clients/dispatcher/action';
 import { ActionType } from '@hatchet/protoc/dispatcher';
+import { PayloadDecryptionError } from '@hatchet/v1/encrypted-payload';
 import { Context, DurableContext } from './context';
 import type { ContextRuntime, DurableTransport } from './runtime';
 
@@ -59,6 +60,34 @@ function fakeRuntime(): FakeRuntime {
 }
 
 describe('Context on a ContextRuntime', () => {
+  it('returns the available outputs keyed by parent task name', async () => {
+    const parents = { left: { n: 1 }, right: { n: 2 } };
+    const ctx = new Context(
+      action({ actionPayload: JSON.stringify({ input: {}, parents }) }),
+      fakeRuntime()
+    );
+
+    const outputs = await ctx.parentOutputs<{ n: number }>();
+    expect(outputs).toEqual(parents);
+    expect(outputs.left.n + outputs.right.n).toBe(3);
+  });
+
+  it('returns an empty record for a root task', async () => {
+    const ctx = new Context(action(), fakeRuntime());
+
+    await expect(ctx.parentOutputs()).resolves.toEqual({});
+  });
+
+  it('rejects when a parent output cannot be decrypted', async () => {
+    const parents = { plain: {}, encrypted: { __hatchet_encrypted_payload: {} } };
+    const ctx = new Context(
+      action({ actionPayload: JSON.stringify({ input: {}, parents }) }),
+      fakeRuntime()
+    );
+
+    await expect(ctx.parentOutputs()).rejects.toThrow(PayloadDecryptionError);
+  });
+
   it('routes engine-facing operations through the runtime', async () => {
     const runtime = fakeRuntime();
     const ctx = new Context<{ n: number }>(action(), runtime);

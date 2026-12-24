@@ -5,6 +5,12 @@ All notable changes to Hatchet's TypeScript SDK will be documented in this chang
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.54.0] - 2026-12-24
+
+### Added
+
+- Use `await ctx.parentOutputs()` to read all available parent outputs keyed by task name, including when a dynamic DAG determines the parents at runtime.
+
 ## [1.53.1] - 2026-12-24
 
 ### Fixed
