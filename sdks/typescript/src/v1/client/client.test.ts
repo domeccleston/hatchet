@@ -47,3 +47,27 @@ describe('HatchetClient transport', () => {
     expect(createNodeTransport).not.toHaveBeenCalled();
   });
 });
+
+describe('HatchetClient.dynamicDag', () => {
+  const client = new HatchetClient(config);
+  const parent = client.task({ name: 'parent', fn: async () => ({}) });
+  const child = client.task({ name: 'child', fn: async () => ({}) });
+
+  it('identifies the child and missing parent before registration', () => {
+    expect(() =>
+      client.dynamicDag({
+        name: 'missing-parent',
+        tasks: [{ task: child, parents: [parent] }],
+      })
+    ).toThrow("task 'child' references parent 'parent' which is not in this dynamic dag");
+  });
+
+  it('allows a parent declared after its child', () => {
+    const dag = client.dynamicDag({
+      name: 'forward-reference',
+      tasks: [{ task: child, parents: [parent] }, { task: parent }],
+    });
+
+    expect(dag.request.tasks[0].parents).toEqual([parent.name]);
+  });
+});
